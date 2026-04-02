@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12-EDO Scale Explorer - Play Scales & Visualize (Zeitler + Traditional)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fb;
+            margin: 0;
+            padding: 20px;
+            color: #1e293b;
+        }
+        .container {
+            max-width: 2200px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: #0f172a;
+        }
+        .subtitle {
+            color: #475569;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #3b82f6;
+            padding-left: 1rem;
+        }
+        .controls {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            align-items: flex-end;
+        }
+        .search-group {
+            flex: 2;
+            min-width: 200px;
+        }
+        .filter-group {
+            flex: 1;
+            min-width: 150px;
+        }
+        .button-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+        input, select {
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+            background: white;
+            transition: 0.2s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+        button {
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 0.6rem 1.25rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .play-btn {
+            background: #10b981;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            margin: 0.2rem;
+        }
+        .play-btn:hover {
+            background: #059669;
+        }
+        .view-modes-btn, .show-aliases-btn {
+            background: #8b5cf6;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            margin: 0.2rem;
+        }
+        .show-aliases-btn {
+            background: #f59e0b;
+        }
+        .show-aliases-btn:hover {
+            background: #d97706;
+        }
+        .view-modes-btn:hover {
+            background: #7c3aed;
+        }
+        .export-btn {
+            background: #ef4444;
+        }
+        .export-btn:hover {
+            background: #dc2626;
+        }
+        .stats {
+            background: #eef2ff;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .table-wrapper {
+            background: white;
+            border-radius: 1rem;
+            overflow-x: auto;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 1300px;
+        }
+        th {
+            text-align: left;
+            padding: 0.9rem 1rem;
+            background: #f8fafc;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            background: #f1f5f9;
+            z-index: 10;
+        }
+        td {
+            padding: 0.7rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: top;
+        }
+        tr:hover {
+            background: #fefce8;
+        }
+        tr.selected {
+            background: #dbeafe;
+        }
+        .step-badge {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            background: #f1f5f9;
+            padding: 0.2rem 0.5rem;
+            border-radius: 0.5rem;
+            display: inline-block;
+            font-size: 0.8rem;
+        }
+        .scale-name {
+            font-weight: 500;
+            color: #0c4a6e;
+        }
+        .zeitler-name {
+            font-weight: 500;
+            color: #b45309;
+        }
+        .components {
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #6b21a5;
+            font-weight: 500;
+        }
+        .alias-list {
+            color: #4b5563;
+            font-size: 0.75rem;
+            max-width: 180px;
+        }
+        .no-match {
+            text-align: center;
+            padding: 2rem;
+            color: #64748b;
+            font-style: italic;
+        }
+        .footer {
+            margin-top: 1.5rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #3b82f6;
+        }
+        .checkbox-cell {
+            text-align: center;
+        }
+
+        /* Chromatic Circle */
+        .chromatic-circle {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.7rem;
+        }
+        canvas {
+            width: 60px;
+            height: 60px;
+            display: block;
+        }
+
+        /* Interval filter tabs */
+        .interval-tabs {
+            background: white;
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0.5rem;
+        }
+        .tab-btn {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.85rem;
+        }
+        .tab-btn.active {
+            background: #3b82f6;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .interval-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+        .interval-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .interval-checkbox input {
+            width: auto;
+            margin: 0;
+        }
+        .selected-count {
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: #f1f5f9;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 1000px;
+            max-height: 85vh;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-header {
+            padding: 1.25rem 1.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+        .close {
+            color: white;
+            font-size: 1.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            line-height: 1;
+        }
+        .close:hover {
+            opacity: 0.7;
+        }
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            max-height: calc(85vh - 70px);
+        }
+        .mode-card, .alias-card {
+            background: #f8fafc;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #8b5cf6;
+            transition: 0.2s;
+        }
+        .alias-card {
+            border-left-color: #f59e0b;
+        }
+        .mode-card:hover, .alias-card:hover {
+            background: #f1f5f9;
+            transform: translateX(5px);
+        }
+        .mode-name, .alias-name {
+            font-weight: 700;
+            color: #1e293b;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .mode-steps, .alias-steps {
+            font-family: monospace;
+            color: #475569;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+        .badge {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #4338ca;
+            padding: 0.2rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            margin-right: 0.5rem;
+        }
+        @media (max-width: 700px) {
+            td, th {
+                padding: 0.5rem;
+            }
+            .alias-list {
+                max-width: 120px;
+            }
+            .modal-content {
+                width: 95%;
+                margin: 10% auto;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🎵 12-EDO Scale Explorer</h1>
+    <div class="subtitle">All 2048 possible step patterns · Play scales · Visualize on chromatic circle · Tetrachord/Trichord components</div>
+
+    <div class="controls">
+        <div class="control-row">
+            <div class="search-group">
+                <label>🔍 Search (steps, traditional name, Zeitler name, alias, interval)</label>
+                <input type="text" id="searchInput" placeholder="e.g. 2,1,2,2,2,1,2 or Dorian or m3">
+            </div>
+            <div class="filter-group">
+                <label>📏 Filter by length</label>
+                <select id="lengthFilter">
+                    <option value="all">All lengths</option>
+                    <option value="1">1 step</option>
+                    <option value="2">2 steps</option>
+                    <option value="3">3 steps</option>
+                    <option value="4">4 steps</option>
+                    <option value="5">5 steps</option>
+                    <option value="6">6 steps</option>
+                    <option value="7">7 steps</option>
+                    <option value="8">8 steps</option>
+                    <option value="9">9 steps</option>
+                    <option value="10">10 steps</option>
+                    <option value="11">11 steps</option>
+                    <option value="12">12 steps</option>
+                </select>
+            </div>
+            <div class="button-group">
+                <button id="resetBtn">Reset Filters</button>
+                <button id="exportSelectedBtn" class="export-btn">📥 Export Selected to CSV</button>
+                <button id="stopPlaybackBtn" style="background:#6b7280;">⏹️ Stop Playback</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interval Filter Tabs -->
+    <div class="interval-tabs">
+        <div class="tabs">
+            <div class="tab-btn active" data-tab="required">Required Intervals</div>
+            <div class="tab-btn" data-tab="forbidden">Forbidden Intervals</div>
+        </div>
+        
+        <div id="required-tab" class="tab-content active">
+            <label>🎵 Scale MUST contain these intervals (from root):</label>
+            <div class="interval-checkboxes" id="requiredIntervals"></div>
+        </div>
+        
+        <div id="forbidden-tab" class="tab-content">
+            <label>🚫 Scale MUST NOT contain these intervals (from root):</label>
+            <div class="interval-checkboxes" id="forbiddenIntervals"></div>
+        </div>
+        
+        <div class="selected-count" id="intervalStats">No interval filters applied</div>
+    </div>
+
+    <div class="stats" id="statsPanel">
+        <span>⚙️ Loading scale databases...</span>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="scalesTable">
+            <thead>
+                <tr>
+                    <th style="width: 30px;"><input type="checkbox" id="selectAllCheckbox"></th>
+                    <th>Circle</th>
+                    <th>Step pattern</th>
+                    <th>Length</th>
+                    <th>Intervals</th>
+                    <th>Traditional name(s)</th>
+                    <th>Zeitler name</th>
+                    <th>Components</th>
+                    <th>Aliases</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr><td colspan="10" class="loading">Loading all 2048 possible 12-EDO scales...<br>⏳ Please wait</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="footer">
+        ⚡ Total possible scales: <strong>2048</strong> · Click ▶️ to play scale · Click 🎼 to see modes · Click 📖 to see all aliases<br>
+        📐 <strong>Components:</strong> 7-note: Tetrachord + Gap + Tetrachord | 5-note: Trichord + Gap + Trichord | 6-note: Tetrachord + Gap + Trichord | 8+ note: Multiple tetrachords
+    </div>
+</div>
+
+<!-- Modals -->
+<div id="modesModal" class="modal"><div class="modal-content"><div class="modal-header"><h2 id="modalTitle">Scale Modes</h2><span class="close">&times;</span></div><div class="modal-body" id="modalBody">Loading...</div></div></div>
+<div id="aliasesModal" class="modal"><div class="modal-content"><div class="modal-header"><h2 id="aliasesModalTitle">All Aliases</h2><span class="close-aliases">&times;</span></div><div class="modal-body" id="aliasesModalBody">Loading...</div></div></div>
+
+<script src="12EDOscaleList.js"></script>
+<script src="zeitler_all_the_scales.js"></script>
+
+<script>
+    // Audio context and playback
+    let audioContext = null;
+    let currentSource = null;
+    let baseBuffer = null;
+
+    async function loadPianoSample() {
+        try {
+            const response = await fetch('PianoC4.wav');
+            if (!response.ok) throw new Error('PianoC4.wav not found');
+            const arrayBuffer = await response.arrayBuffer();
+            if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            baseBuffer = await audioContext.decodeAudioData(arrayBuffer);
+            console.log('Piano sample loaded');
+        } catch (error) {
+            console.warn('Could not load PianoC4.wav:', error);
+        }
+    }
+
+    async function playScale(steps) {
+        if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (currentSource) { try { currentSource.stop(); } catch(e) {} currentSource = null; }
+        if (!baseBuffer) {
+            await loadPianoSample();
+            if (!baseBuffer) { alert('PianoC4.wav not found in root folder.'); return; }
+        }
+        await audioContext.resume();
+        
+        const semitones = [0];
+        let cumulative = 0;
+        for (let i = 0; i < steps.length - 1; i++) { cumulative += steps[i]; semitones.push(cumulative); }
+        
+        let time = audioContext.currentTime;
+        const duration = 0.6;
+        const gap = 0.1;
+        
+        for (let i = 0; i < semitones.length; i++) {
+            const pitchRatio = Math.pow(2, semitones[i] / 12);
+            const source = audioContext.createBufferSource();
+            source.buffer = baseBuffer;
+            const gainNode = audioContext.createGain();
+            gainNode.gain.value = 0.3;
+            source.playbackRate.value = pitchRatio;
+            source.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            source.start(time + i * (duration + gap));
+            source.stop(time + i * (duration + gap) + duration);
+            if (i === semitones.length - 1) currentSource = source;
+        }
+    }
+    
+    function stopPlayback() { if (currentSource) { try { currentSource.stop(); } catch(e) {} currentSource = null; } }
+
+    // Chromatic circle drawing
+    function drawChromaticCircle(steps) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 60;
+        canvas.height = 60;
+        const ctx = canvas.getContext('2d');
+        const centerX = 30, centerY = 30, radius = 25;
+        
+        const scaleNotes = new Set();
+        let cumulative = 0;
+        scaleNotes.add(0);
+        for (let i = 0; i < steps.length - 1; i++) { cumulative += steps[i]; scaleNotes.add(cumulative % 12); }
+        
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.stroke();
+        
+        for (let i = 0; i < 12; i++) {
+            const angle = (i * 30 - 90) * Math.PI / 180;
+            const x = centerX + radius * 0.85 * Math.cos(angle);
+            const y = centerY + radius * 0.85 * Math.sin(angle);
+            const isInScale = scaleNotes.has(i);
+            ctx.beginPath();
+            ctx.arc(x, y, isInScale ? 4 : 2.5, 0, 2 * Math.PI);
+            ctx.fillStyle = isInScale ? '#3b82f6' : '#94a3b8';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+            if (isInScale) { ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fillStyle = 'rgba(59, 130, 246, 0.2)'; ctx.fill(); }
+        }
+        
+        const rootAngle = (-90) * Math.PI / 180;
+        const rootX = centerX + radius * 0.95 * Math.cos(rootAngle);
+        const rootY = centerY + radius * 0.95 * Math.sin(rootAngle);
+        ctx.beginPath();
+        ctx.arc(rootX, rootY, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 8px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('R', rootX, rootY);
+        
+        return canvas;
+    }
+
+    // Tetrachord/Trichord naming system
+    function getTetrachordName(pattern) {
+        const key = pattern.join(',');
+        const tetrachordMap = {
+            '2,2,1': 'Major',
+            '2,1,2': 'Minor',
+            '1,2,2': 'Phrygian',
+            '2,2,2': 'Whole Tone',
+            '1,3,1': 'Harmonic',
+            '1,1,3': 'Augmented inv',
+            '3,1,1': 'Augmented',
+            '3,2,1': 'Blues',
+            '1,3,2': 'Upper Blues',
+            '2,1,3': 'Hungarian Minor',
+            '3,1,2': 'Hungarian Major',
+            '2,3,1': 'Stylimic',
+            '1,2,3': 'Aeradimic',
+            '1,4,1': 'Thodimic',
+            '1,1,4': 'Thonimic',
+            '4,1,1': 'Stadimic',
+            '1,2,1': 'Upper Diminished',
+            '1,1,2': 'Phrodian',
+            '2,1,1': 'Godian',
+            '1,1,1': 'Chromatic',
+            '2,3,2': 'Enigmatic',
+            '2,2,3': 'Enigmatic inv',
+            '2,3,3': 'Enigmatic blues',
+            '2,3,4': 'Enigmatic major',
+            '2,4,3': 'Enigmatic minor',
+            '3,2,3': 'Enigmatic blues inv',
+            '3,3,2': 'Enigmatic major inv',
+            '3,4,2': 'Enigmatic minor inv',
+            '3,3,3': 'Enigmatic whole-tone',
+            '4,2,2': 'Enigmatic blues major',
+            '4,3,1': 'Enigmatic blues minor',
+            '4,2,3': 'Enigmatic major blues',
+            '4,3,2': 'Enigmatic minor blues',
+            '4,4,1': 'Enigmatic blues whole-tone',
+            '4,1,4': 'Enigmatic major whole-tone',
+            '4,3,3': 'Enigmatic minor whole-tone',
+            '4,4,2': 'Enigmatic whole-tone blues',
+            '4,4,3': 'Enigmatic whole-tone major',
+            '4,4,4': 'Enigmatic whole-tone minor',
+            '3,2,2': 'Diminished blues',
+            '2,3,3': 'Diminished blues inv',
+            '3,3,2': 'Diminished major',
+            '3,2,3': 'Diminished major inv',
+            '2,3,2': 'Diminished minor',
+            '2,2,3': 'Diminished minor inv',
+            '3,3,3': 'Diminished whole-tone',
+            '4,1,2': 'Diminished blues major',
+            '4,2,1': 'Diminished blues minor',
+            '4,3,1': 'Diminished major blues',
+            '4,1,3': 'Diminished minor blues',
+            '4,4,1': 'Diminished whole-tone blues',
+            '4,1,4': 'Diminished whole-tone major',
+            '4,3,2': 'Diminished whole-tone minor',
+            '4,4,2': 'Diminished whole-tone major blues',
+            '4,4,3': 'Diminished whole-tone minor blues',
+            '4,4,4': 'Diminished whole-tone whole-tone'
+        };
+        return tetrachordMap[key] || pattern.join(',');
+    }
+
+    function getTrichordName(pattern) {
+        const key = pattern.join(',');
+        const trichordMap = {
+            '2,2,1': 'Major trichord',
+            '2,1,2': 'Minor trichord',
+            '1,2,2': 'Phrygian trichord',
+            '2,2,2': 'Whole-tone fragment',
+            '3,1,1': 'Augmented triad',
+            '1,3,1': 'Augmented inv',
+            '1,1,3': 'Augmented inv2'
+        };
+        return trichordMap[key] || pattern.join(',');
+    }
+
+    function getComponents(steps) {
+        const len = steps.length;
+        
+        // 7-note scales: Lower Tetrachord (3 steps) + Gap + Upper Tetrachord (3 steps)
+        if (len === 7) {
+            // The gap (whole step) is usually at position 3 or 4
+            for (let gapPos = 3; gapPos <= 4; gapPos++) {
+                if (steps[gapPos] === 2 || steps[gapPos] === 3) {
+                    // Lower tetrachord: the 3 steps BEFORE the gap
+                    const lowerTet = steps.slice(gapPos - 3, gapPos);
+                    // Upper tetrachord: the 3 steps AFTER the gap
+                    const upperTet = steps.slice(gapPos + 1, gapPos + 4);
+                    
+                    if (lowerTet.length === 3 && upperTet.length === 3) {
+                        const lowerName = getTetrachordName(lowerTet);
+                        const upperName = getTetrachordName(upperTet);
+                        const gap = steps[gapPos];
+                        return `${lowerName} + ${gap} + ${upperName}`;
+                    }
+                }
+            }
+        }
+        
+        return '—';
+    }
+
+    // Interval definitions
+    const INTERVALS = [
+        { semitones: 1, name: 'm2', fullName: 'Minor 2nd' },
+        { semitones: 2, name: 'M2', fullName: 'Major 2nd' },
+        { semitones: 3, name: 'm3', fullName: 'Minor 3rd' },
+        { semitones: 4, name: 'M3', fullName: 'Major 3rd' },
+        { semitones: 5, name: 'P4', fullName: 'Perfect 4th' },
+        { semitones: 6, name: 'A4/d5', fullName: 'Augmented 4th/Diminished 5th' },
+        { semitones: 7, name: 'P5', fullName: 'Perfect 5th' },
+        { semitones: 8, name: 'm6', fullName: 'Minor 6th' },
+        { semitones: 9, name: 'M6', fullName: 'Major 6th' },
+        { semitones: 10, name: 'm7', fullName: 'Minor 7th' },
+        { semitones: 11, name: 'M7', fullName: 'Major 7th' }
+    ];
+
+    let requiredIntervals = new Set();
+    let forbiddenIntervals = new Set();
+    let selectedScales = new Set();
+
+    function populateIntervalCheckboxes() {
+        const requiredContainer = document.getElementById('requiredIntervals');
+        const forbiddenContainer = document.getElementById('forbiddenIntervals');
+        
+        INTERVALS.forEach(interval => {
+            const reqDiv = document.createElement('div');
+            reqDiv.className = 'interval-checkbox';
+            reqDiv.innerHTML = `<input type="checkbox" id="req_${interval.semitones}" value="${interval.semitones}"><label for="req_${interval.semitones}">${interval.name} (${interval.fullName})</label>`;
+            reqDiv.querySelector('input').addEventListener('change', (e) => {
+                if (e.target.checked) requiredIntervals.add(interval.semitones);
+                else requiredIntervals.delete(interval.semitones);
+                filterScales();
+                updateIntervalStats();
+            });
+            requiredContainer.appendChild(reqDiv);
+            
+            const forDiv = document.createElement('div');
+            forDiv.className = 'interval-checkbox';
+            forDiv.innerHTML = `<input type="checkbox" id="for_${interval.semitones}" value="${interval.semitones}"><label for="for_${interval.semitones}">${interval.name} (${interval.fullName})</label>`;
+            forDiv.querySelector('input').addEventListener('change', (e) => {
+                if (e.target.checked) forbiddenIntervals.add(interval.semitones);
+                else forbiddenIntervals.delete(interval.semitones);
+                filterScales();
+                updateIntervalStats();
+            });
+            forbiddenContainer.appendChild(forDiv);
+        });
+    }
+
+    function updateIntervalStats() {
+        const stats = document.getElementById('intervalStats');
+        const reqCount = requiredIntervals.size;
+        const forCount = forbiddenIntervals.size;
+        if (reqCount === 0 && forCount === 0) stats.innerHTML = 'No interval filters applied';
+        else stats.innerHTML = `✅ Must contain ${reqCount} interval(s) &nbsp;|&nbsp; 🚫 Must NOT contain ${forCount} interval(s)`;
+    }
+
+    function matchesIntervalFilters(intervalNames) {
+        const intervalSet = new Set(intervalNames.map(n => {
+            const match = INTERVALS.find(i => i.name === n);
+            return match ? match.semitones : null;
+        }).filter(n => n !== null));
+        
+        for (let req of requiredIntervals) if (!intervalSet.has(req)) return false;
+        for (let forb of forbiddenIntervals) if (intervalSet.has(forb)) return false;
+        return true;
+    }
+
+    function generateAllPatterns() {
+        const results = [];
+        function backtrack(remaining, current) {
+            if (remaining === 0) { if (current.length > 0) results.push([...current]); return; }
+            for (let step = 1; step <= remaining; step++) { current.push(step); backtrack(remaining - step, current); current.pop(); }
+        }
+        backtrack(12, []);
+        return results;
+    }
+
+    function parseStepString(stepStr) {
+        if (!stepStr) return null;
+        if (Array.isArray(stepStr)) return stepStr;
+        if (typeof stepStr === 'string') return stepStr.split('').map(d => parseInt(d, 10));
+        return null;
+    }
+
+    function getIntervalNames(steps) {
+        const intervalMap = {1: 'm2', 2: 'M2', 3: 'm3', 4: 'M3', 5: 'P4', 6: 'A4/d5', 7: 'P5', 8: 'm6', 9: 'M6', 10: 'm7', 11: 'M7'};
+        let cumulative = 0;
+        const names = [];
+        for (let i = 0; i < steps.length; i++) {
+            cumulative += steps[i];
+            if (cumulative === 12) names.push('P8');
+            else names.push(intervalMap[cumulative] || `${cumulative}`);
+        }
+        return names;
+    }
+
+    function getModes(steps) {
+        const modes = [];
+        for (let i = 0; i < steps.length; i++) modes.push([...steps.slice(i), ...steps.slice(0, i)]);
+        return modes;
+    }
+
+    let traditionalLookupMap = new Map();
+    let zeitlerLookupMap = new Map();
+
+    function buildTraditionalLookup() {
+        const map = new Map();
+        if (typeof scalesList === 'undefined') return map;
+        for (const scale of scalesList) {
+            if (scale.edo !== 12) continue;
+            const steps = scale.steps;
+            if (!steps || steps.length === 0) continue;
+            const key = steps.join(',');
+            const existing = map.get(key);
+            if (existing) {
+                const combinedAliases = [...existing.aliasesList];
+                if (scale.aliases && Array.isArray(scale.aliases)) combinedAliases.push(...scale.aliases);
+                if (!existing.primaryName.includes(scale.name)) existing.primaryName = `${existing.primaryName} / ${scale.name}`;
+                existing.aliasesList = combinedAliases;
+                map.set(key, existing);
+            } else {
+                map.set(key, { primaryName: scale.name, aliasesList: scale.aliases && Array.isArray(scale.aliases) ? [...scale.aliases] : [] });
+            }
+        }
+        return map;
+    }
+
+    function buildZeitlerLookup() {
+        const map = new Map();
+        let zeitlerData = typeof ZEITLER_SCALES_DATA !== 'undefined' ? ZEITLER_SCALES_DATA : null;
+        if (!zeitlerData) return map;
+        for (const scale of zeitlerData) {
+            let steps = null, name = null;
+            if (scale.steps && scale.name) { steps = parseStepString(scale.steps); name = scale.name; }
+            if (steps && name) map.set(steps.join(','), name);
+        }
+        return map;
+    }
+
+    function showModes(steps, primaryName, zeitlerName) {
+        const modes = getModes(steps);
+        const modal = document.getElementById('modesModal');
+        document.getElementById('modalTitle').innerHTML = `Modes of: ${primaryName !== '—' ? primaryName : (zeitlerName || 'Unnamed scale')} (${steps.join(', ')})`;
+        let html = `<p>Found ${modes.length} mode(s):</p>`;
+        for (let i = 0; i < modes.length; i++) {
+            const mode = modes[i];
+            const modeKey = mode.join(',');
+            const tradInfo = traditionalLookupMap.get(modeKey);
+            const zeitlerModeName = zeitlerLookupMap.get(modeKey);
+            const intervalNames = getIntervalNames(mode);
+            html += `<div class="mode-card"><div class="mode-name"><span class="badge">Mode ${i + 1}</span> ${tradInfo ? tradInfo.primaryName : (zeitlerModeName || 'Unnamed')}</div>
+                    <div class="mode-steps">Steps: ${mode.join(', ')} &nbsp;|&nbsp; Intervals: ${intervalNames.join(', ')}</div>`;
+            if (tradInfo && tradInfo.aliasesList.length) html += `<div>📖 Also known as: ${tradInfo.aliasesList.slice(0, 3).join('; ')}${tradInfo.aliasesList.length > 3 ? ' …' : ''}</div>`;
+            html += `</div>`;
+        }
+        document.getElementById('modalBody').innerHTML = html;
+        modal.style.display = 'block';
+    }
+
+    function showAliases(aliases) {
+        const modal = document.getElementById('aliasesModal');
+        const modalBody = document.getElementById('aliasesModalBody');
+        if (!aliases || aliases.length === 0) modalBody.innerHTML = '<p>No aliases found for this scale.</p>';
+        else {
+            let html = `<p>Found ${aliases.length} alias(es):</p>`;
+            aliases.forEach((alias, idx) => html += `<div class="alias-card"><div class="alias-name"><span class="badge">${idx + 1}</span> ${escapeHtml(alias)}</div></div>`);
+            modalBody.innerHTML = html;
+        }
+        modal.style.display = 'block';
+    }
+
+    function exportToCSV() {
+        if (selectedScales.size === 0) { alert('Please select at least one scale to export.'); return; }
+        const headers = ['Step Pattern', 'Length', 'Intervals', 'Traditional Name', 'Zeitler Name', 'Components', 'Aliases'];
+        const rows = [];
+        for (let key of selectedScales) {
+            const pattern = key.split(',').map(Number);
+            const tradInfo = traditionalLookupMap.get(key);
+            const zeitlerName = zeitlerLookupMap.get(key);
+            const intervalNames = getIntervalNames(pattern);
+            const components = getComponents(pattern);
+            rows.push([`"${pattern.join(', ')}"`, pattern.length, `"${intervalNames.join(', ')}"`, `"${tradInfo ? tradInfo.primaryName : ''}"`, `"${zeitlerName || ''}"`, `"${components}"`, `"${tradInfo ? tradInfo.aliasesList.join('; ') : ''}"`]);
+        }
+        const csvContent = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'selected_scales.csv';
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+
+    let allPatterns = [];
+    let currentFiltered = [];
+
+    function renderTable(filteredPatterns) {
+        const tbody = document.getElementById('tableBody');
+        if (!filteredPatterns.length) { tbody.innerHTML = '<tr><td colspan="10" class="no-match">✨ No scales match your filters. </td></tr>'; return; }
+        
+        const fragment = document.createDocumentFragment();
+        for (const pattern of filteredPatterns) {
+            const key = pattern.join(',');
+            const tradInfo = traditionalLookupMap.get(key);
+            const zeitlerName = zeitlerLookupMap.get(key);
+            const intervalNames = getIntervalNames(pattern);
+            const components = getComponents(pattern);
+            const primaryName = tradInfo ? tradInfo.primaryName : '—';
+            const aliasesRaw = tradInfo ? tradInfo.aliasesList : [];
+            const aliasDisplay = aliasesRaw.length ? aliasesRaw.slice(0, 2).join('; ') + (aliasesRaw.length > 2 ? ' …' : '') : '—';
+            
+            const row = document.createElement('tr');
+            if (selectedScales.has(key)) row.classList.add('selected');
+            
+            const checkCell = document.createElement('td');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = selectedScales.has(key);
+            checkbox.addEventListener('change', (e) => {
+                if (e.target.checked) { selectedScales.add(key); row.classList.add('selected'); }
+                else { selectedScales.delete(key); row.classList.remove('selected'); }
+                updateSelectAllCheckbox();
+            });
+            checkCell.appendChild(checkbox);
+            
+            const circleCell = document.createElement('td');
+            circleCell.appendChild(drawChromaticCircle(pattern));
+            
+            const stepCell = document.createElement('td');
+            stepCell.innerHTML = `<span class="step-badge">${pattern.join(', ')}</span>`;
+            
+            const lenCell = document.createElement('td');
+            lenCell.textContent = pattern.length;
+            
+            const intervalCell = document.createElement('td');
+            intervalCell.innerHTML = `<span style="font-family: monospace; font-size: 0.75rem;">${intervalNames.join(', ')}</span>`;
+            
+            const nameCell = document.createElement('td');
+            nameCell.innerHTML = primaryName !== '—' ? `<span class="scale-name">${escapeHtml(primaryName)}</span>` : '—';
+            
+            const zeitlerCell = document.createElement('td');
+            zeitlerCell.innerHTML = zeitlerName ? `<span class="zeitler-name">${escapeHtml(zeitlerName)}</span>` : '—';
+            
+            const componentsCell = document.createElement('td');
+            componentsCell.innerHTML = components !== '—' ? `<span class="components">${escapeHtml(components)}</span>` : '—';
+            
+            const aliasCell = document.createElement('td');
+            aliasCell.className = 'alias-list';
+            aliasCell.innerHTML = aliasDisplay !== '—' ? aliasDisplay : '—';
+            
+            const actionCell = document.createElement('td');
+            const playBtn = document.createElement('button');
+            playBtn.textContent = '▶️ Play';
+            playBtn.className = 'play-btn';
+            playBtn.onclick = (function(p) { return function() { playScale(p); }; })(pattern);
+            
+            const modesBtn = document.createElement('button');
+            modesBtn.textContent = '🎼 Modes';
+            modesBtn.className = 'view-modes-btn';
+            modesBtn.onclick = (function(p, n, z) { return function() { showModes(p, n, z); }; })(pattern, primaryName, zeitlerName);
+            
+            const aliasBtn = document.createElement('button');
+            aliasBtn.textContent = '📖 Aliases';
+            aliasBtn.className = 'show-aliases-btn';
+            aliasBtn.onclick = (function(a) { return function() { showAliases(a); }; })(aliasesRaw);
+            
+            actionCell.appendChild(playBtn);
+            actionCell.appendChild(modesBtn);
+            actionCell.appendChild(aliasBtn);
+            
+            row.appendChild(checkCell);
+            row.appendChild(circleCell);
+            row.appendChild(stepCell);
+            row.appendChild(lenCell);
+            row.appendChild(intervalCell);
+            row.appendChild(nameCell);
+            row.appendChild(zeitlerCell);
+            row.appendChild(componentsCell);
+            row.appendChild(aliasCell);
+            row.appendChild(actionCell);
+            fragment.appendChild(row);
+        }
+        tbody.innerHTML = '';
+        tbody.appendChild(fragment);
+        
+        const tradNamedCount = filteredPatterns.filter(p => traditionalLookupMap.has(p.join(','))).length;
+        const zeitlerNamedCount = filteredPatterns.filter(p => zeitlerLookupMap.has(p.join(','))).length;
+        document.getElementById('statsPanel').innerHTML = `📊 Showing ${filteredPatterns.length} of ${allPatterns.length} scales | 🏷️ ${tradNamedCount} have traditional names | 📖 ${zeitlerNamedCount} have Zeitler names | ✅ ${selectedScales.size} selected`;
+    }
+    
+    function updateSelectAllCheckbox() {
+        const selectAll = document.getElementById('selectAllCheckbox');
+        if (selectAll) {
+            const visibleKeys = currentFiltered.map(p => p.join(','));
+            const selectedVisible = visibleKeys.filter(k => selectedScales.has(k)).length;
+            selectAll.checked = selectedVisible === visibleKeys.length && visibleKeys.length > 0;
+            selectAll.indeterminate = selectedVisible > 0 && selectedVisible < visibleKeys.length;
+        }
+    }
+    
+    function selectAllVisible() { currentFiltered.map(p => p.join(',')).forEach(key => selectedScales.add(key)); renderTable(currentFiltered); updateSelectAllCheckbox(); }
+    function deselectAllVisible() { currentFiltered.map(p => p.join(',')).forEach(key => selectedScales.delete(key)); renderTable(currentFiltered); updateSelectAllCheckbox(); }
+    
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+    
+    function filterScales() {
+        const searchInput = document.getElementById('searchInput').value.trim().toLowerCase();
+        const lengthVal = document.getElementById('lengthFilter').value;
+        let filtered = [...allPatterns];
+        if (lengthVal !== 'all') filtered = filtered.filter(p => p.length === parseInt(lengthVal, 10));
+        if (searchInput !== '') {
+            filtered = filtered.filter(pattern => {
+                const key = pattern.join(',');
+                const tradInfo = traditionalLookupMap.get(key);
+                const zeitlerName = zeitlerLookupMap.get(key);
+                const intervalNames = getIntervalNames(pattern).join(' ');
+                const components = getComponents(pattern);
+                if (pattern.join(' ').includes(searchInput)) return true;
+                if (key.includes(searchInput)) return true;
+                if (intervalNames.toLowerCase().includes(searchInput)) return true;
+                if (components.toLowerCase().includes(searchInput)) return true;
+                if (zeitlerName && zeitlerName.toLowerCase().includes(searchInput)) return true;
+                if (tradInfo) {
+                    if (tradInfo.primaryName.toLowerCase().includes(searchInput)) return true;
+                    if (tradInfo.aliasesList.some(alias => alias.toLowerCase().includes(searchInput))) return true;
+                }
+                return false;
+            });
+        }
+        filtered = filtered.filter(pattern => matchesIntervalFilters(getIntervalNames(pattern)));
+        currentFiltered = filtered;
+        renderTable(currentFiltered);
+    }
+    
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('lengthFilter').value = 'all';
+        requiredIntervals.clear();
+        forbiddenIntervals.clear();
+        document.querySelectorAll('#requiredIntervals input, #forbiddenIntervals input').forEach(cb => cb.checked = false);
+        updateIntervalStats();
+        filterScales();
+    }
+    
+    function setupTabs() {
+        document.querySelectorAll('.tab-btn').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById(`${tabId}-tab`).classList.add('active');
+            });
+        });
+    }
+    
+    async function init() {
+        allPatterns = generateAllPatterns();
+        traditionalLookupMap = buildTraditionalLookup();
+        zeitlerLookupMap = buildZeitlerLookup();
+        populateIntervalCheckboxes();
+        setupTabs();
+        filterScales();
+        
+        await loadPianoSample();
+        
+        document.getElementById('searchInput').addEventListener('input', filterScales);
+        document.getElementById('lengthFilter').addEventListener('change', filterScales);
+        document.getElementById('resetBtn').addEventListener('click', resetFilters);
+        document.getElementById('exportSelectedBtn').addEventListener('click', exportToCSV);
+        document.getElementById('stopPlaybackBtn').addEventListener('click', stopPlayback);
+        
+        document.getElementById('selectAllCheckbox').addEventListener('change', (e) => {
+            if (e.target.checked) selectAllVisible();
+            else deselectAllVisible();
+        });
+        
+        document.querySelectorAll('.close, .close-aliases').forEach(btn => {
+            btn.onclick = () => { document.getElementById('modesModal').style.display = 'none'; document.getElementById('aliasesModal').style.display = 'none'; };
+        });
+        window.onclick = (event) => {
+            if (event.target === document.getElementById('modesModal')) document.getElementById('modesModal').style.display = 'none';
+            if (event.target === document.getElementById('aliasesModal')) document.getElementById('aliasesModal').style.display = 'none';
+        };
+    }
+    
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+</script>
+</body>
+</html>
